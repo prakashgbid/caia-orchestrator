@@ -1,0 +1,70 @@
+# Example docker-compose for running caia-orchestrator standalone.
+# Adjust hostnames/ports to match your Redis, Postgres, Kafka, caia-slice,
+# and caia-dod-gate deployment. Secrets are loaded via env_file or Vault —
+# never hardcode them here (all-credentials-in-vault). Kafka is optional:
+# the service degrades gracefully (logs + drops) if the broker is
+# unreachable, so you can omit the kafka service for a minimal smoke test.
+services:
+  caia-orchestrator:
+    build: .
+    image: ghcr.io/prakashgbid/caia-orchestrator:latest
+    container_name: caia-orchestrator
+    restart: unless-stopped
+    ports:
+      - "9130:9130"
+    env_file:
+      - ./caia-orchestrator.env   # VAULT_ROLE_ID/SECRET_ID or ORCH_ANTHROPIC_API_KEY, etc.
+    environment:
+      - ORCH_REDIS_URL=redis://redis:6379/12
+      - ORCH_PG_DSN=postgresql://caia_orch:changeme@postgres:5432/caia_orch
+      - ORCH_KAFKA_BOOTSTRAP=kafka:9092
+      - ORCH_MATRIX_VIEW_URL=http://matrix-view:18732
+      - ORCH_DOD_GATE_URL=http://caia-dod-gate:9108
+      - ORCH_USE_SLICE=false   # set true + point ORCH_SLICE_URLS at a real caia-slice
+      - ORCH_LOG_LEVEL=INFO
+    volumes:
+      - /tmp:/tmp:rw          # kill-switch file location (/tmp/autofactory.paused)
+    depends_on:
+      - redis
+      - postgres
+    networks: [caia-network]
+
+  redis:
+    image: redis:7-alpine
+    container_name: caia-orchestrator-redis
+    restart: unless-stopped
+    networks: [caia-network]
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: caia-orchestrator-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=caia_orch
+      - POSTGRES_PASSWORD=changeme
+      - POSTGRES_DB=caia_orch
+    volumes:
+      - caia-orchestrator-pgdata:/var/lib/postgresql/data
+    networks: [caia-network]
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: caia-orchestrator-kafka
+    restart: unless-stopped
+    environment:
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_NODE_ID=1
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_LISTENERS=PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - CLUSTER_ID=caia-orch-demo-cluster-000001
+    networks: [caia-network]
+
+volumes:
+  caia-orchestrator-pgdata:
+
+networks:
+  caia-network:
+    driver: bridge
