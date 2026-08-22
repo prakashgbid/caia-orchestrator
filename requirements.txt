@@ -14,13 +14,16 @@ pytest==8.3.4
 pytest-asyncio==0.24.0
 
 # CAIA OSS packages (stolution-reuse-doctrine: single-source, no copy-paste).
-# Actively wired in this service:
+# Actively wired in this service (see app/config.py):
 caia-vault-client @ git+https://github.com/prakashgbid/caia-vault-client@v0.1.0
-# Available for future direct use (see README "Cross-repo CAIA dependencies"
-# for current wiring status of each):
-caia-safety @ git+https://github.com/prakashgbid/caia-safety@v0.3.0
-caia-metrics @ git+https://github.com/prakashgbid/caia-metrics@v0.1.0
-caia-jira-client @ git+https://github.com/prakashgbid/caia-jira-client@v0.1.0
-caia-llm-client @ git+https://github.com/prakashgbid/caia-llm-client@v0.1.0
-caia-health @ git+https://github.com/prakashgbid/caia-health@v0.1.0
-caia-discord-alert @ git+https://github.com/prakashgbid/caia-discord-alert@v0.1.0
+
+# NOTE: the other extracted CAIA packages (caia-safety, caia-metrics,
+# caia-jira-client, caia-llm-client, caia-health, caia-discord-alert) are
+# intentionally NOT listed here. caia-llm-client pins a `.git`-suffixed
+# git URL for its own caia-safety dependency, which pip's resolver treats
+# as a different requirement from the non-`.git` URL used elsewhere in
+# this file, producing a false "ResolutionImpossible" conflict when both
+# are installed together. They are available for future direct adoption
+# via `pip install -e ".[integrations]"` (see pyproject.toml + README
+# "Cross-repo CAIA dependencies") — install that extra in its own
+# environment if you need it, rather than adding these packages here.

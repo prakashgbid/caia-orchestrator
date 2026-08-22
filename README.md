@@ -93,6 +93,12 @@ value in code; only the bootstrap `VAULT_ADDR` + `VAULT_ROLE_ID`/
   [`caia-llm-client`](https://github.com/prakashgbid/caia-llm-client),
   [`caia-health`](https://github.com/prakashgbid/caia-health),
   [`caia-discord-alert`](https://github.com/prakashgbid/caia-discord-alert).
+  Not pinned in the base `requirements.txt` / Docker image: `caia-llm-client`
+  resolves its own `caia-safety` pin via a `.git`-suffixed URL, which pip
+  treats as distinct from the non-`.git` URL used elsewhere and reports a
+  false dependency conflict if both are installed in the same
+  environment as the base deps — install `[integrations]` in its own venv
+  if you need it.
 
 ## Development
 ```bash
